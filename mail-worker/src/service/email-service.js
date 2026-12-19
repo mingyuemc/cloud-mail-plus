@@ -23,6 +23,7 @@ import domainUtils from '../utils/domain-uitls';
 import account from "../entity/account";
 import { att } from '../entity/att';
 import telegramService from './telegram-service';
+import pushService from './push-service';
 
 const emailService = {
 
@@ -476,9 +477,12 @@ const emailService = {
 		//保存邮件
 		const receiveEmailList = emailDataList.filter(emailRow => emailRow.status === emailConst.status.RECEIVE || emailRow.status === emailConst.status.NOONE);
 
+		const insertedEmailList = [];
+
 		for (const emailData of receiveEmailList) {
 
 			const emailRow = await orm(c).insert(email).values(emailData).returning().get();
+			insertedEmailList.push(emailRow);
 
 			//设置附件保存
 			for (const attRow of attList) {
@@ -490,6 +494,17 @@ const emailService = {
 				await orm(c).insert(att).values(attValues).run();
 			}
 
+		}
+
+		// 站内新邮件 Web Push（仅正常收件）
+		for (const emailRow of insertedEmailList) {
+			if (emailRow.userId > 0 && emailRow.status === emailConst.status.RECEIVE) {
+				try {
+					c.executionCtx.waitUntil(pushService.notifyNewEmail(c, emailRow));
+				} catch (e) {
+					console.error('[web-push] waitUntil unavailable:', e.message);
+				}
+			}
 		}
 
 		const bouncedEmail = emailDataList.find(emailRow => emailRow.status === emailConst.status.BOUNCED);

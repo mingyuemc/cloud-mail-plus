@@ -10,6 +10,7 @@ import emailUtils from '../utils/email-utils';
 import roleService from '../service/role-service';
 import userService from '../service/user-service';
 import telegramService from '../service/telegram-service';
+import pushService from '../service/push-service';
 import { decideInboundFolder } from '../utils/folder-utils';
 
 export async function email(message, env, ctx) {
@@ -181,6 +182,15 @@ export async function email(message, env, ctx) {
 				return;
 			}
 
+		}
+
+		// Web Push（与 Telegram 独立；仅收件箱，失败不影响收件）
+		if (folder === emailConst.folder.INBOX && emailRow.userId > 0) {
+			try {
+				ctx.waitUntil(pushService.notifyNewEmail({ env }, emailRow));
+			} catch (e) {
+				console.error('[web-push] waitUntil unavailable:', e.message);
+			}
 		}
 
 		//转发到TG（仅收件箱邮件：垃圾/归档不推送通知）

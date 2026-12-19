@@ -23,4 +23,5 @@ import '../api/oauth-api'
 import '../api/external-api'
 import '../api/agent-api'
 import '../api/translation-api'
+import '../api/push-api'
 export default app;

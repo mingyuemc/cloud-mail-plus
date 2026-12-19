@@ -33,8 +33,33 @@ const dbInit = {
 		await this.v3_2DB(c);
 		await this.v3_3DB(c);
 		await this.v3_4DB(c);
+		await this.v3_5DB(c);
 		await settingService.refresh(c);
 		return c.text('success');
+	},
+
+	// Web Push 订阅：一个用户可有多台设备，endpoint 唯一
+	async v3_5DB(c) {
+		try {
+			await c.env.db.batch([
+				c.env.db.prepare(`
+					CREATE TABLE IF NOT EXISTS push_subscription (
+						sub_id INTEGER PRIMARY KEY AUTOINCREMENT,
+						user_id INTEGER NOT NULL,
+						endpoint TEXT NOT NULL,
+						p256dh TEXT NOT NULL,
+						auth TEXT NOT NULL,
+						user_agent TEXT NOT NULL DEFAULT '',
+						create_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+					)
+				`),
+				c.env.db.prepare(`DROP INDEX IF EXISTS idx_push_subscription_user_endpoint`),
+				c.env.db.prepare(`CREATE UNIQUE INDEX IF NOT EXISTS idx_push_subscription_endpoint ON push_subscription(endpoint)`),
+				c.env.db.prepare(`CREATE INDEX IF NOT EXISTS idx_push_subscription_user ON push_subscription(user_id)`)
+			]);
+		} catch (e) {
+			console.warn(`跳过推送订阅表：${e.message}`);
+		}
 	},
 
 	// Indexes for the three lookups that were full-table scans (2026-10-14):
