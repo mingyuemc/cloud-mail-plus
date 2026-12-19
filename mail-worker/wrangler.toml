@@ -68,6 +68,14 @@ crons = ["0 16 * * *"]	# Daily housekeeping at 16:00 UTC
 #admin = "admin@example.com"	# Admin email address
 #jwt_secret = ""				# Random string for JWT signing
 
+# --- Web Push (optional) ---
+# Private VAPID key (JSON JWK) must be a Worker secret, never committed:
+#   npx wrangler secret put VAPID_PRIVATE_KEY
+# The public key is derived from it and served at GET /api/push/publicKey.
+# Optional overrides:
+#   VAPID_PUBLIC_KEY = "..."        # only if you derive keys elsewhere
+#   VAPID_SUBJECT = "mailto:you@example.com"  # defaults to the admin email
+
 [build]
 command = "pnpm --prefix ../mail-vue install && pnpm --prefix ../mail-vue run build"
 
